@@ -7,6 +7,7 @@ const state = {
   duration: 0,
   audioMedia: null,
   filter: "none",
+  muted: false,
   exporting: false
 };
 
@@ -158,6 +159,7 @@ function addAudioClip(media) {
   if (media.type !== "audio") return;
   state.clips = state.clips.filter((clip) => clip.type !== "audio");
   state.audioMedia = media;
+  state.muted = false;
   state.clips.push({
     id: crypto.randomUUID(),
     mediaId: media.id,
@@ -253,7 +255,14 @@ function applyCommand(input) {
     }
     return;
   }
+  if (/(unmute|turn.*sound on|आवाज़ चालू)/i.test(text)) {
+    state.muted = false;
+    $("preview").muted = false;
+    message("Audio unmuted.");
+    return;
+  }
   if (/(mute|silence|volume.*zero|आवाज़ बंद)/i.test(text)) {
+    state.muted = true;
     $("preview").muted = true;
     message("Preview muted. Export ke liye audio track ko remove karein ya audio file replace karein.");
     return;
@@ -278,11 +287,149 @@ function applyCommand(input) {
     $("preview").play().catch(() => message("Preview play karne ke liye pehle video clip select karein."));
     return;
   }
-  if (/(video|clip|photo|image|edit|वीडियो)/i.test(text)) {
-    message("Main aapke media par available editing actions chala sakta hoon. Photos se video ke liye “make a video from my photos”; audio badalne ke liye “replace audio”. Open-ended AI edits ke liye server-side AI provider connect karna abhi baaki hai.");
-    return;
+  runAICommand(raw);
+}
+
+async function runAICommand(prompt) {
+  try {
+    message("Gemini is understanding your request…");
+    const response = await fetch("/api/ai", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        prompt,
+        media: state.media.map(({ name, type }) => ({ name, type }))
+      })
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      if (response.status === 401) {
+        message("AI key not set. Open AI settings, add a Google AI Studio key, then retry.");
+      } else {
+        message(`AI request failed: ${data.error || response.statusText}`);
+      }
+      return;
+    }
+
+    let executed = 0;
+    for (const action of data.actions || []) {
+      switch (action.type) {
+        case "make_slideshow":
+          executed += Number(createSlideshow());
+          break;
+        case "replace_audio": {
+          const audio = [...state.media].reverse().find((item) => item.type === "audio");
+          if (audio) {
+            addAudioClip(audio);
+            executed++;
+          }
+          break;
+        }
+        case "cinematic_grade":
+          state.filter = "cinematic";
+          $("preview").style.filter = "brightness(1.08) contrast(1.08) saturate(1.15)";
+          executed++;
+          break;
+        case "add_caption":
+          if (typeof action.text === "string" && action.text.trim()) {
+            addCaption(action.text.trim());
+            executed++;
+          }
+          break;
+        case "mute_audio":
+          state.muted = true;
+          $("preview").muted = true;
+          executed++;
+          break;
+        case "unmute_audio":
+          state.muted = false;
+          $("preview").muted = false;
+          executed++;
+          break;
+        default:
+          break;
+      }
+    }
+    renderTimeline();
+    message(data.reply || (executed ? "Editing actions applied." : "No supported editing action was returned."));
+    if (executed) syncStatus(`${executed} AI action(s) applied`);
+  } catch (error) {
+    message(`AI server is not available: ${error.message}. Start the editor with “node server.js”.`);
   }
-  message("Yeh command abhi supported nahi hai. Photos se video, audio replace, captions aur cinematic color grade try karein.");
+}
+
+async function refreshAISettings() {
+  $("settingsStatus").textContent = "Checking AI server…";
+  try {
+    const response = await fetch("/api/settings");
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await response.json();
+    $("settingsStatus").textContent = data.configured
+      ? `Connected to ${data.provider} (${data.model}). Key stays in server memory.`
+      : "Server ready. Add a Google AI Studio key; key is kept in server memory only.";
+    $("modelName").value = data.model || "gemini-2.5-flash";
+    $("apiKey").required = !data.configured;
+    $("apiKey").placeholder = data.configured ? "Already configured; leave blank to keep it" : "Paste your API key";
+  } catch {
+    $("settingsStatus").textContent = "AI backend is not running. Start with “node server.js”; this editor must use that server.";
+  }
+}
+
+async function saveAISettings(event) {
+  event.preventDefault();
+  const button = $("saveSettings");
+  button.disabled = true;
+  try {
+    const response = await fetch("/api/settings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        apiKey: $("apiKey").value,
+        model: $("modelName").value.trim()
+      })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    $("apiKey").value = "";
+    await refreshAISettings();
+  } catch (error) {
+    $("settingsStatus").textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function testAISettings() {
+  const button = $("testSettings");
+  button.disabled = true;
+  try {
+    if ($("apiKey").value.trim()) {
+      const save = await fetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          apiKey: $("apiKey").value,
+          model: $("modelName").value.trim()
+        })
+      });
+      const saved = await save.json();
+      if (!save.ok) throw new Error(saved.error || `HTTP ${save.status}`);
+      $("apiKey").value = "";
+    }
+    $("settingsStatus").textContent = "Checking Google AI Studio key…";
+    const response = await fetch("/api/ai", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt: "Reply with a short connection test and no actions.", media: [] })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    $("settingsStatus").textContent = `Connection works with ${$("modelName").value.trim()}.`;
+  } catch (error) {
+    $("settingsStatus").textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
 }
 
 async function waitForVideo(video) {
@@ -333,7 +480,7 @@ async function exportVideo() {
     syncStatus("Video export is not supported in this browser. Try recent Chrome on Android or desktop.");
     return;
   }
-  const hasAudio = Boolean(state.audioMedia || clips.some((clip) => clip.type === "video"));
+  const hasAudio = !state.muted && Boolean(state.audioMedia || clips.some((clip) => clip.type === "video"));
   const mimeType = recorderMime(hasAudio);
   if (!mimeType) {
     syncStatus("This browser cannot encode WebM. Try recent Chrome or desktop Chrome.");
@@ -519,10 +666,13 @@ $("speedRange").addEventListener("input", (event) => {
   $("preview").playbackRate = Number(event.target.value);
   $("speedOutput").textContent = `${event.target.value}×`;
 });
-$("aiSettingsBtn").addEventListener("click", () => {
-  message("Cloud AI is not connected yet. This version executes the built-in photo slideshow, audio replacement, captions and color grade locally. A secure server-side AI provider integration is required for arbitrary edit requests or generated motion.");
-  document.querySelector('.rail-button[data-panel="ai"]').click();
+$("aiSettingsBtn").addEventListener("click", async () => {
+  $("settingsDialog").showModal();
+  await refreshAISettings();
 });
+$("closeSettings").addEventListener("click", () => $("settingsDialog").close());
+$("settingsForm").addEventListener("submit", saveAISettings);
+$("testSettings").addEventListener("click", testAISettings);
 $("exportBtn").addEventListener("click", () => $("exportDialog").showModal());
 $("startExport").addEventListener("click", (event) => {
   event.preventDefault();

@@ -148,30 +148,22 @@
     </div>
 
     <dialog id="settingsDialog">
-      <form method="dialog">
+      <form id="settingsForm">
         <div class="dialog-title">
-          <h2>AI Provider</h2>
-          <button class="dialog-close" value="cancel">×</button>
+          <h2>AI connection</h2>
+          <button class="dialog-close" id="closeSettings" type="button">×</button>
         </div>
-        <label>Provider
-          <select id="providerSelect">
-            <option value="openai-compatible">OpenAI Compatible</option>
-            <option value="openai">OpenAI</option>
-            <option value="local">Local / Ollama</option>
-          </select>
+        <p class="muted">Google AI Studio may offer limited free quota, depending on account, region and model. <a class="settings-link" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">Get an API key</a>. Gemini interprets commands; it does not generate AI video. This local server keeps the key in memory only—do not expose it on a public server.</p>
+        <label>Google AI Studio API key
+          <input id="apiKey" type="password" autocomplete="off" placeholder="Paste your API key" required />
         </label>
-        <label>API endpoint
-          <input id="apiEndpoint" value="http://localhost:11434/v1/chat/completions" />
+        <label>Gemini model
+          <input id="modelName" value="gemini-2.5-flash" autocomplete="off" required />
         </label>
-        <label>API key
-          <input id="apiKey" type="password" placeholder="Optional for local models" />
-        </label>
-        <label>Model
-          <input id="modelName" value="llama3.2" />
-        </label>
+        <p class="settings-status muted" id="settingsStatus">Checking server connection…</p>
         <div class="dialog-actions">
-          <button value="cancel" class="secondary-button">Cancel</button>
-          <button id="saveSettings" value="default" class="export-button">Save</button>
+          <button id="testSettings" type="button" class="secondary-button">Test connection</button>
+          <button id="saveSettings" type="submit" class="export-button">Save securely</button>
         </div>
       </form>
     </dialog>

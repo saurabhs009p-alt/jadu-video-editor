@@ -200,6 +200,7 @@ dialog label { display: grid; gap: 6px; color: #c8c9ce; }
 dialog input, dialog select { width: 100%; height: 38px; border: 1px solid #41424a; border-radius: 7px; background: #151619; color: white; padding: 0 9px; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 .export-note { margin: 0; }
+.settings-link { color: #b69cff; }
 button:disabled { opacity: .6; cursor: wait; }
 
 @media (max-width: 900px) {
