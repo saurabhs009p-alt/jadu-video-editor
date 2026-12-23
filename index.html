@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="hi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Jadu Editor</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%238b5cf6%22/><text x=%2232%22 y=%2244%22 text-anchor=%22middle%22 font-size=%2238%22 fill=%22white%22>J</text></svg>" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark">J</div>
+          <span>Jadu Editor</span>
+        </div>
+        <div class="project-name" id="projectName">Untitled project</div>
+        <div class="top-actions">
+          <button class="icon-button" id="undoBtn" title="Undo">↶</button>
+          <button class="icon-button" id="redoBtn" title="Redo">↷</button>
+          <button class="secondary-button" id="aiSettingsBtn">AI settings</button>
+          <button class="export-button" id="exportBtn">Export</button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <aside class="rail">
+          <button class="rail-button active" data-panel="media">
+            <span class="rail-icon">▦</span><span>Media</span>
+          </button>
+          <button class="rail-button" data-panel="captions">
+            <span class="rail-icon">CC</span><span>Text</span>
+          </button>
+          <button class="rail-button" data-panel="audio">
+            <span class="rail-icon">♫</span><span>Audio</span>
+          </button>
+          <button class="rail-button" data-panel="ai">
+            <span class="rail-icon">✦</span><span>AI</span>
+          </button>
+        </aside>
+
+        <aside class="panel" id="sidePanel">
+          <div class="panel-view active" data-view="media">
+            <div class="panel-title-row">
+              <h2>Media</h2>
+              <button class="add-button" id="uploadBtn">＋ Add</button>
+              <input type="file" id="fileInput" accept="video/*,audio/*" multiple hidden />
+            </div>
+            <div class="media-grid" id="mediaGrid">
+              <button class="drop-card" id="dropCard">
+                <span class="drop-icon">＋</span>
+                <strong>Upload media</strong>
+                <small>Video or audio files</small>
+              </button>
+            </div>
+          </div>
+
+          <div class="panel-view" data-view="captions">
+            <h2>Text</h2>
+            <button class="wide-button" id="addCaptionBtn">＋ Add caption</button>
+            <div class="captions-list" id="captionsList"></div>
+          </div>
+
+          <div class="panel-view" data-view="audio">
+            <h2>Audio</h2>
+            <label class="control-label">Volume <output id="volumeOutput">100%</output></label>
+            <input class="range" id="volumeRange" type="range" min="0" max="200" value="100" />
+            <label class="control-label">Speed <output id="speedOutput">1×</output></label>
+            <input class="range" id="speedRange" type="range" min="0.5" max="2" step="0.1" value="1" />
+          </div>
+
+          <div class="panel-view" data-view="ai">
+            <h2>AI Assistant</h2>
+            <p class="muted">Try: “split at 10 seconds”, “add text Hello”, or “mute audio”.</p>
+            <div class="ai-log" id="aiLog">
+              <div class="ai-message">Namaste! Batao, main timeline ke liye kya karoon?</div>
+            </div>
+          </div>
+        </aside>
+
+        <section class="stage-area">
+          <div class="stage-toolbar">
+            <button class="tool-button active" id="selectTool" title="Select">↖</button>
+            <button class="tool-button" id="textTool" title="Text">T</button>
+            <button class="tool-button" id="cropTool" title="Crop">⌗</button>
+            <div class="zoom-control">
+              <span>−</span>
+              <input type="range" min="50" max="150" value="100" id="zoomRange" />
+              <span>＋</span>
+            </div>
+          </div>
+
+          <div class="canvas-wrap" id="canvasWrap">
+            <video id="preview" playsinline></video>
+            <div class="canvas-empty" id="canvasEmpty">
+              <div class="empty-icon">▶</div>
+              <strong>Your canvas</strong>
+              <span>Upload a video to begin</span>
+            </div>
+            <div class="caption-preview" id="captionPreview"></div>
+          </div>
+
+          <div class="playback">
+            <button class="play-button" id="playBtn" title="Play">▶</button>
+            <span class="time" id="currentTime">00:00</span>
+            <span class="time-divider">/</span>
+            <span class="time" id="durationTime">00:00</span>
+            <div class="scrubber"><input type="range" id="seekRange" min="0" max="100" value="0" /></div>
+            <button class="icon-button" id="muteBtn" title="Mute">♪</button>
+          </div>
+        </section>
+      </main>
+
+      <section class="timeline-section">
+        <div class="timeline-header">
+          <div class="timeline-tools">
+            <button class="icon-button" id="splitBtn" title="Split at playhead">⑂</button>
+            <button class="icon-button" id="deleteBtn" title="Delete selected">⌫</button>
+          </div>
+          <div class="timeline-status" id="timelineStatus">Add media to timeline</div>
+        </div>
+        <div class="timeline-scroll" id="timelineScroll">
+          <div class="ruler" id="ruler"></div>
+          <div class="tracks" id="tracks">
+            <div class="track">
+              <div class="track-label">V1</div>
+              <div class="track-content" id="videoTrack"></div>
+            </div>
+            <div class="track">
+              <div class="track-label">A1</div>
+              <div class="track-content" id="audioTrack"></div>
+            </div>
+            <div class="track">
+              <div class="track-label">T1</div>
+              <div class="track-content" id="textTrack"></div>
+            </div>
+            <div class="playhead" id="playhead"><div class="playhead-head"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="ai-commandbar">
+        <button class="mic-button" id="micBtn" title="Voice command">🎙</button>
+        <input id="aiCommand" placeholder="AI se kuchh bhi kaho…" autocomplete="off" />
+        <button class="send-button" id="sendBtn">↑</button>
+      </div>
+    </div>
+
+    <dialog id="settingsDialog">
+      <form method="dialog">
+        <div class="dialog-title">
+          <h2>AI Provider</h2>
+          <button class="dialog-close" value="cancel">×</button>
+        </div>
+        <label>Provider
+          <select id="providerSelect">
+            <option value="openai-compatible">OpenAI Compatible</option>
+            <option value="openai">OpenAI</option>
+            <option value="local">Local / Ollama</option>
+          </select>
+        </label>
+        <label>API endpoint
+          <input id="apiEndpoint" value="http://localhost:11434/v1/chat/completions" />
+        </label>
+        <label>API key
+          <input id="apiKey" type="password" placeholder="Optional for local models" />
+        </label>
+        <label>Model
+          <input id="modelName" value="llama3.2" />
+        </label>
+        <div class="dialog-actions">
+          <button value="cancel" class="secondary-button">Cancel</button>
+          <button id="saveSettings" value="default" class="export-button">Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="exportDialog">
+      <form method="dialog">
+        <div class="dialog-title"><h2>Export</h2><button class="dialog-close" value="cancel">×</button></div>
+        <label>Format
+          <select id="exportFormat"><option value="webm">WebM Video</option><option value="mp4">MP4 (browser-safe download)</option></select>
+        </label>
+        <label>Quality
+          <select id="exportQuality"><option value="720">720p</option><option value="1080">1080p</option></select>
+        </label>
+        <div class="dialog-actions">
+          <button value="cancel" class="secondary-button">Cancel</button>
+          <button id="startExport" value="default" class="export-button">Start export</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="./app.js?v=2"></script>
+  </body>
+</html>
