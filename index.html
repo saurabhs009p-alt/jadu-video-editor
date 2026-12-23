@@ -44,13 +44,13 @@
             <div class="panel-title-row">
               <h2>Media</h2>
               <button class="add-button" id="uploadBtn">＋ Add</button>
-              <input type="file" id="fileInput" accept="video/*,audio/*" multiple hidden />
+              <input type="file" id="fileInput" accept="image/*,video/*,audio/*" multiple hidden />
             </div>
             <div class="media-grid" id="mediaGrid">
               <button class="drop-card" id="dropCard">
                 <span class="drop-icon">＋</span>
                 <strong>Upload media</strong>
-                <small>Video or audio files</small>
+                <small>Photos, videos or audio</small>
               </button>
             </div>
           </div>
@@ -71,7 +71,7 @@
 
           <div class="panel-view" data-view="ai">
             <h2>AI Assistant</h2>
-            <p class="muted">Try: “split at 10 seconds”, “add text Hello”, or “mute audio”.</p>
+            <p class="muted">English or Hindi: “make a video from my photos”, “replace audio”, “mute”, or “add caption Hello”.</p>
             <div class="ai-log" id="aiLog">
               <div class="ai-message">Namaste! Batao, main timeline ke liye kya karoon?</div>
             </div>
@@ -92,6 +92,7 @@
 
           <div class="canvas-wrap" id="canvasWrap">
             <video id="preview" playsinline></video>
+            <img id="stillPreview" alt="Image preview" />
             <div class="canvas-empty" id="canvasEmpty">
               <div class="empty-icon">▶</div>
               <strong>Your canvas</strong>
@@ -178,9 +179,7 @@
     <dialog id="exportDialog">
       <form method="dialog">
         <div class="dialog-title"><h2>Export</h2><button class="dialog-close" value="cancel">×</button></div>
-        <label>Format
-          <select id="exportFormat"><option value="webm">WebM Video</option><option value="mp4">MP4 (browser-safe download)</option></select>
-        </label>
+        <p class="muted export-note">Export renders the clips and captions on your timeline into a WebM video in this browser. For large projects, use a desktop browser.</p>
         <label>Quality
           <select id="exportQuality"><option value="720">720p</option><option value="1080">1080p</option></select>
         </label>
@@ -191,6 +190,6 @@
       </form>
     </dialog>
 
-    <script src="./app.js?v=2"></script>
+    <script src="./editor.js?v=1"></script>
   </body>
 </html>
